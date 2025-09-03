@@ -413,7 +413,8 @@ struct select_ws_wait_data {
   HANDLE abort;  /* internal event to abort waiting threads */
 };
 #include <process.h>
-static unsigned int WINAPI select_ws_wait_thread(void *lpParameter)
+static CURL_THREAD_RETURN_T
+CURL_WIN_THREADFUNC select_ws_wait_thread(void *lpParameter)
 {
   struct select_ws_wait_data *data;
   HANDLE signal, handle, handles[2];
@@ -557,7 +558,6 @@ static unsigned int WINAPI select_ws_wait_thread(void *lpParameter)
 
 static HANDLE select_ws_wait(HANDLE handle, HANDLE signal, HANDLE abort)
 {
-  typedef uintptr_t curl_win_thread_handle_t;
   struct select_ws_wait_data *data;
   curl_win_thread_handle_t thread;
 
@@ -569,7 +569,8 @@ static HANDLE select_ws_wait(HANDLE handle, HANDLE signal, HANDLE abort)
     data->abort = abort;
 
     /* launch waiting thread */
-    thread = _beginthreadex(NULL, 0, &select_ws_wait_thread, data, 0, NULL);
+    thread = CURL_WIN_BEGINTHREAD(NULL, 0, &select_ws_wait_thread, data, 0,
+                                  NULL);
 
     /* free data if thread failed to launch */
     if(!thread) {
